@@ -25,14 +25,7 @@ function reportAudioError(action: string, name: SoundName | 'mode', error: unkno
   if (__DEV__) console.warn(`[sound] Unable to ${action} ${name}:`, error);
 }
 
-function reportAudioEvent(event: string, name: SoundName | 'mode' | 'settings', detail?: unknown): void {
-  if (__DEV__) console.info(`[sound] ${event}: ${name}`, detail ?? '');
-}
-
-const playback = new SoundPlaybackController<SoundName>(
-  reportAudioError,
-  (event, name, queuedCount) => reportAudioEvent(event, name, { queuedCount }),
-);
+const playback = new SoundPlaybackController<SoundName>(reportAudioError);
 
 function configureAudioMode(generation: number): void {
   if (audioModeReady || audioModePendingGeneration === generation) return;
@@ -44,7 +37,6 @@ function configureAudioMode(generation: number): void {
     if (!loaded || generation !== loadGeneration) return;
     audioModeReady = true;
     playback.setReady(true);
-    reportAudioEvent('audio mode configured', 'mode');
   }).catch((error: unknown) => {
     if (!loaded || generation !== loadGeneration) return;
     audioModeReady = false;
@@ -73,7 +65,6 @@ export function loadSounds(): void {
         playback.handleStatus(key, player, status);
       });
       subscriptions[key] = () => subscription.remove();
-      reportAudioEvent('player created', key);
     } catch (error) {
       reportAudioError('load', key, error);
     }
@@ -84,7 +75,6 @@ export function loadSounds(): void {
 
 /** Keep in-flight and queued playback consistent with the persisted preference. */
 export function setSoundEnabled(enabled: boolean): void {
-  reportAudioEvent(enabled ? 'sound enabled' : 'sound disabled', 'settings');
   playback.setEnabled(enabled);
 }
 
@@ -107,7 +97,6 @@ export function unloadSounds(): void {
   for (const key of Object.keys(players) as SoundName[]) {
     try {
       players[key]?.remove();
-      reportAudioEvent('player released', key);
     } catch (error) {
       reportAudioError('release', key, error);
     }
@@ -129,6 +118,5 @@ export function playSound(name: SoundName, enabled: boolean): void {
     return;
   }
   if (!audioModeReady) configureAudioMode(loadGeneration);
-  reportAudioEvent('play requested', name);
   playback.play(name, enabled);
 }
