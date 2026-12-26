@@ -8,7 +8,8 @@ export async function loadLocalData(): Promise<LocalData> {
   try {
     const saved = await AsyncStorage.getItem(STORAGE_KEY);
     return deserializeLocalData(saved);
-  } catch {
+  } catch (error) {
+    if (__DEV__) console.warn('[storage] Unable to load local preferences:', error);
     return DEFAULT_LOCAL_DATA;
   }
 }
@@ -16,7 +17,8 @@ export async function loadLocalData(): Promise<LocalData> {
 export async function saveLocalData(data: LocalData): Promise<void> {
   try {
     await AsyncStorage.setItem(STORAGE_KEY, serializeLocalData(data));
-  } catch {
+  } catch (error) {
+    if (__DEV__) console.warn('[storage] Unable to save local preferences:', error);
     // Persistence is optional; the in-memory game remains authoritative.
   }
 }

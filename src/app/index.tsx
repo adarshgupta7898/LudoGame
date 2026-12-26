@@ -431,6 +431,7 @@ export default function HomeScreen() {
   const recordedGenerationRef = useRef(-1);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const diceTumbleTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const diceCompletionFrameRef = useRef<number | null>(null);
   const pendingSaveRef = useRef(false);
 
   const resetTurnCountdown = useCallback(() => {
@@ -510,9 +511,15 @@ export default function HomeScreen() {
     loadSounds();
     return () => {
       mounted = false;
+      generationRef.current += 1;
+      activeRollRef.current += 1;
       unloadSounds();
       pendingTimers.forEach(clearTimeout);
       pendingTimers.clear();
+      if (diceCompletionFrameRef.current !== null) {
+        cancelAnimationFrame(diceCompletionFrameRef.current);
+        diceCompletionFrameRef.current = null;
+      }
       if (saveTimerRef.current) {
         clearTimeout(saveTimerRef.current);
         saveTimerRef.current = null;
@@ -558,7 +565,8 @@ export default function HomeScreen() {
     setDisplayDie(pending.result);
     setLastDiceResult(pending.result);
     setIsRolling(false);
-    requestAnimationFrame(() => {
+    diceCompletionFrameRef.current = requestAnimationFrame(() => {
+      diceCompletionFrameRef.current = null;
       if (pending.generation === generationRef.current) pending.onSettled();
     });
   }, []);
